@@ -33,11 +33,15 @@ async function bootstrap() {
   }
 
   // Validação global de DTOs com class-validator
+  // Obs.: forbidNonWhitelisted desabilitado de propósito — o app móvel
+  // envia campos extras (ex.: ownerType) que os DTOs não declaram.
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       transform: true,
-      forbidNonWhitelisted: true,
+      // Mantido em false de propósito: campos extras vindos do app
+      // (ex.: ownerType) não devem derrubar a requisição com 400.
+      forbidNonWhitelisted: false,
       transformOptions: {
         enableImplicitConversion: true,
       },

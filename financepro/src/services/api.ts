@@ -195,6 +195,22 @@ class ApiService {
     return await this.request('DELETE', `/families/members/${memberId}`);
   }
 
+  async getPendingInvitations() {
+    return await this.request('GET', '/families/invitations/pending');
+  }
+
+  async acceptInvitation(invitationId: string) {
+    return await this.request('POST', '/families/invitations/accept', {
+      invitationId,
+    });
+  }
+
+  async rejectInvitation(invitationId: string) {
+    return await this.request('POST', '/families/invitations/reject', {
+      invitationId,
+    });
+  }
+
   // Relatórios
   async getMonthlyReport(month: number, year: number) {
     return await this.request(

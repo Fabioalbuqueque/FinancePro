@@ -5,7 +5,7 @@ import {
   BadRequestException,
 } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
-import { Model, Types } from 'mongoose';
+import mongoose, { Model, Types } from 'mongoose';
 import { Transaction, TransactionDocument } from './schemas/transaction.schema';
 import { AuditLog, AuditLogDocument } from './schemas/audit-log.schema';
 import { CreateTransactionDto } from './dto/create-transaction.dto';
@@ -81,56 +81,93 @@ export class TransactionsService {
     const fromAccount = await this.accountsService.getAccountById(dto.fromAccountId, userId);
     const toAccount = await this.accountsService.getAccountById(dto.toAccountId, userId);
 
-    const transferId = new Types.ObjectId();
-    const date = new Date(dto.date);
-    const amountCents = Math.round(dto.amountCents);
+    const session = await mongoose.startSession();
 
-    // Registro de Saída (origem)
-    const debitTransaction = await this.transactionModel.create({
+    try {
+      const transferId = new Types.ObjectId();
+      const date = new Date(dto.date);
+      const amountCents = Math.round(dto.amountCents);
+
+      await session.withTransaction(async () => {
+        // Registro de Saída (origem)
+        const [debitTransaction] = await this.transactionModel
+          .create(
+            [
+              {
+                userId,
+                ownerType: fromAccount.ownerType,
+                ownerId: fromAccount.ownerId,
+                accountId: fromAccount._id,
+                type: 'transfer',
+                amountCents,
+                description: dto.description || `Transferência para ${toAccount.name}`,
+                status: 'paid',
+                date,
+                transferId,
+              },
+            ],
+            { session },
+          );
+
+        // Registro de Entrada (destino)
+        await this.transactionModel.create(
+          [
+            {
+              userId,
+              ownerType: toAccount.ownerType,
+              ownerId: toAccount.ownerId,
+              accountId: toAccount._id,
+              type: 'transfer',
+              amountCents,
+              description: dto.description || `Transferência de ${fromAccount.name}`,
+              status: 'paid',
+              date,
+              transferId,
+            },
+          ],
+          { session },
+        );
+
+        // Log de auditoria
+        await this.auditLogModel.create(
+          [
+            {
+              actorId: userId,
+              entityType: 'transaction',
+              entityId: transferId,
+              action: 'create',
+              changes: {
+                type: 'transfer',
+                from: fromAccount._id,
+                to: toAccount._id,
+                amountCents,
+              },
+            },
+          ],
+          { session },
+        );
+
+        return debitTransaction;
+      });
+    } finally {
+      session.endSession();
+    }
+
+    // Retorna a transferência completa
+    const transfers = await this.transactionModel.find({
       userId,
-      ownerType: fromAccount.ownerType,
-      ownerId: fromAccount.ownerId,
-      accountId: fromAccount._id,
       type: 'transfer',
-      amountCents,
-      description: dto.description || `Transferência para ${toAccount.name}`,
-      status: 'paid',
-      date,
-      transferId,
-    });
-
-    // Registro de Entrada (destino)
-    const creditTransaction = await this.transactionModel.create({
-      userId,
-      ownerType: toAccount.ownerType,
-      ownerId: toAccount.ownerId,
-      accountId: toAccount._id,
-      type: 'transfer',
-      amountCents,
-      description: dto.description || `Transferência de ${fromAccount.name}`,
-      status: 'paid',
-      date,
-      transferId,
-    });
-
-    await this.auditLogModel.create({
-      actorId: userId,
-      entityType: 'transaction',
-      entityId: transferId,
-      action: 'create',
-      changes: {
-        type: 'transfer',
-        from: fromAccount._id,
-        to: toAccount._id,
-        amountCents,
-      },
+      date: new Date(dto.date),
     });
 
     return {
       message: 'Transferência realizada com sucesso',
-      debit: debitTransaction,
-      credit: creditTransaction,
+      transfers: transfers,
     };
+  }
+
+  private startSession() {
+    return mongoose.startSession();
   }
 
   async listTransactions(userId: Types.ObjectId, filter: FilterTransactionDto) {

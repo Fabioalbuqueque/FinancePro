@@ -13,6 +13,8 @@ import { User, UserDocument } from '../users/schemas/user.schema';
 import { CreateFamilyDto } from './dto/create-family.dto';
 import { InviteMemberDto } from './dto/invite-member.dto';
 import { UpdateFamilyDto } from './dto/update-family.dto';
+import { AcceptInvitationDto } from './dto/accept-invitation.dto';
+import { RejectInvitationDto } from './dto/reject-invitation.dto';
 
 @Injectable()
 export class FamiliesService {
@@ -223,5 +225,94 @@ export class FamiliesService {
     await family.save();
 
     return { message: 'Família excluída com sucesso' };
+  }
+
+  /**
+   * Lista convites pendentes para o usuário autenticado
+   * Baseado no e-mail do usuário
+   */
+  async getPendingInvitations(userId: Types.ObjectId) {
+    const user = await this.userModel.findById(userId);
+    if (!user) {
+      throw new NotFoundException('Usuário não encontrado');
+    }
+
+    const invitations = await this.invitationModel
+      .find({ email: user.email, status: 'pending' })
+      .populate('familyId', 'name')
+      .populate('invitedBy', 'name email');
+
+    return invitations;
+  }
+
+  /**
+   * Aceitar um convite
+   * O usuário é adicionado à família como membro ativo
+   */
+  async acceptInvitation(userId: Types.ObjectId, dto: AcceptInvitationDto) {
+    const invitation = await this.invitationModel
+      .findById(dto.invitationId)
+      .populate('familyId', 'name ownerId')
+      .populate('invitedBy', 'name');
+
+    if (!invitation || invitation.status !== 'pending') {
+      throw new NotFoundException('Convite não encontrado ou já foi processado');
+    }
+
+    const user = await this.userModel.findById(userId);
+    if (!user || invitation.email.toLowerCase() !== user.email.toLowerCase()) {
+      throw new ForbiddenException('Você não é o destinatário deste convite');
+    }
+
+    // Verificar se já é membro
+    const existingMember = await this.memberModel.findOne({
+      familyId: invitation.familyId,
+      userId,
+      status: 'active',
+    });
+
+    if (existingMember) {
+      invitation.status = 'rejected';
+      await invitation.save();
+      throw new BadRequestException('Você já é membro desta família');
+    }
+
+    // Adicionar como membro ativo
+    await this.memberModel.create({
+      familyId: invitation.familyId,
+      userId,
+      role: invitation.role,
+      status: 'active',
+      joinedAt: new Date(),
+    });
+
+    invitation.status = 'accepted';
+    await invitation.save();
+
+    return {
+      message: 'Você foi adicionado à família com sucesso',
+      family: (invitation.familyId as any).name,
+    };
+  }
+
+  /**
+   * Rejeitar um convite
+   */
+  async rejectInvitation(userId: Types.ObjectId, dto: RejectInvitationDto) {
+    const invitation = await this.invitationModel.findById(dto.invitationId);
+
+    if (!invitation || invitation.status !== 'pending') {
+      throw new NotFoundException('Convite não encontrado ou já foi processado');
+    }
+
+    const user = await this.userModel.findById(userId);
+    if (!user || invitation.email.toLowerCase() !== user.email.toLowerCase()) {
+      throw new ForbiddenException('Você não é o destinatário deste convite');
+    }
+
+    invitation.status = 'rejected';
+    await invitation.save();
+
+    return { message: 'Convite rejeitado com sucesso' };
   }
 }

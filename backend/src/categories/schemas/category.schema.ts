@@ -26,3 +26,4 @@ export class Category {
 
 export const CategorySchema = SchemaFactory.createForClass(Category);
 CategorySchema.index({ scope: 1, type: 1, ownerId: 1 });
+CategorySchema.index({ scope: 1, isActive: 1, type: 1 });

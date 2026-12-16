@@ -13,6 +13,8 @@ import { FamiliesService } from './families.service';
 import { CreateFamilyDto } from './dto/create-family.dto';
 import { InviteMemberDto } from './dto/invite-member.dto';
 import { UpdateFamilyDto } from './dto/update-family.dto';
+import { AcceptInvitationDto } from './dto/accept-invitation.dto';
+import { RejectInvitationDto } from './dto/reject-invitation.dto';
 import { UsersService } from '../users/users.service';
 import { FirebaseAuthGuard, AuthenticatedUser } from '../common/guards/firebase-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
@@ -59,6 +61,33 @@ export class FamiliesController {
   ) {
     const user = await this.usersService.getOrCreateUser(authUser);
     return this.familiesService.inviteMember(user._id, dto);
+  }
+
+  @Get('invitations/pending')
+  @ApiOperation({ summary: 'Listar convites pendentes para o usuário autenticado' })
+  async getPendingInvitations(@CurrentUser() authUser: AuthenticatedUser) {
+    const user = await this.usersService.getOrCreateUser(authUser);
+    return this.familiesService.getPendingInvitations(user._id);
+  }
+
+  @Post('invitations/accept')
+  @ApiOperation({ summary: 'Aceitar convite da família' })
+  async acceptInvitation(
+    @CurrentUser() authUser: AuthenticatedUser,
+    @Body() dto: AcceptInvitationDto,
+  ) {
+    const user = await this.usersService.getOrCreateUser(authUser);
+    return this.familiesService.acceptInvitation(user._id, dto);
+  }
+
+  @Post('invitations/reject')
+  @ApiOperation({ summary: 'Rejeitar convite da família' })
+  async rejectInvitation(
+    @CurrentUser() authUser: AuthenticatedUser,
+    @Body() dto: RejectInvitationDto,
+  ) {
+    const user = await this.usersService.getOrCreateUser(authUser);
+    return this.familiesService.rejectInvitation(user._id, dto);
   }
 
   @Delete('members/:memberId')

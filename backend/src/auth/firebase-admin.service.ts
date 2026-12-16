@@ -69,7 +69,7 @@ export class FirebaseAdminService implements OnModuleInit {
   }
 
   async verifyIdToken(token: string): Promise<admin.auth.DecodedIdToken> {
-    // 1. Suporte a tokens de mock para desenvolvimento
+    // 1. Suporte a tokens de mock para desenvolvimento (apenas dev)
     if (process.env.NODE_ENV === 'development' && token.startsWith('mock-token-')) {
       const uid = token.replace('mock-token-', '');
       return {
@@ -79,16 +79,20 @@ export class FirebaseAdminService implements OnModuleInit {
       } as unknown as admin.auth.DecodedIdToken;
     }
 
-    // 2. Validação padrão via Firebase Admin SDK
+    // 2. Validação via Firebase Admin SDK (produção e dev)
     if (this.firebaseApp) {
       try {
         return await admin.auth(this.firebaseApp).verifyIdToken(token);
       } catch (err: any) {
-        // Se a verificação via admin falhou por falta de chave privada, segue para o fallback seguro
+        // Se a verificação via admin falhou, tenta o fallback abaixo
+        this.logger.warn(`Firebase Admin verification failed: ${err.message}. Trying fallback.`);
       }
     }
 
-    // 3. Fallback seguro: validação de claims do JWT emitido pelo Google Firebase
+    // 3. Fallback: validação de claims do JWT emitido pelo Google Firebase
+    //    AVISO: Este fallback NÃO valida a assinatura do token.
+    //    Em produção, configure sempre FIREBASE_SERVICE_ACCOUNT_PATH ou as variáveis de ambiente
+    //    com a chave privada para ativação do Admin SDK completo.
     try {
       const parts = token.split('.');
       if (parts.length === 3) {
@@ -104,6 +108,10 @@ export class FirebaseAdminService implements OnModuleInit {
           if (payload.exp && payload.exp < nowSeconds) {
             throw new UnauthorizedException('Token de autenticação expirado');
           }
+
+          this.logger.warn(
+            'WARNING: Using JWT fallback without signature verification. Configure Firebase Admin credentials in production.'
+          );
 
           return {
             uid: payload.user_id || payload.sub,

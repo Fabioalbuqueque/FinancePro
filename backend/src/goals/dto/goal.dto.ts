@@ -1,4 +1,4 @@
-import { IsNumber, IsOptional, IsString, IsDateString, Min, MinLength } from 'class-validator';
+import { IsNumber, IsOptional, IsString, IsDateString, IsEnum, Min, MinLength } from 'class-validator';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class CreateGoalDto {
@@ -57,13 +57,18 @@ export class UpdateGoalDto {
   @IsDateString()
   deadline?: string;
 
-  @ApiPropertyOptional({ description: 'Status', example: 'active' })
+  @ApiPropertyOptional({ description: 'Status', example: 'active', enum: ['active', 'completed', 'abandoned'] })
   @IsOptional()
-  @IsString()
+  @IsEnum(['active', 'completed', 'abandoned'])
   status?: 'active' | 'completed' | 'abandoned';
 
   @ApiPropertyOptional({ description: 'Descrição detalhada' })
   @IsOptional()
   @IsString()
   description?: string;
+
+  @ApiPropertyOptional({ description: 'Categoria', example: 'Viagem' })
+  @IsOptional()
+  @IsString()
+  category?: string;
 }

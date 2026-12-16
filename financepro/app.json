@@ -14,7 +14,8 @@
     "plugins": [
       "expo-router",
       "expo-font",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-status-bar"
     ],
     "android": {
       "package": "com.anonymous.financepro",

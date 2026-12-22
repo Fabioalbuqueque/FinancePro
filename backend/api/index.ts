@@ -9,18 +9,27 @@ let isAppInitialized = false;
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule, new ExpressAdapter(server));
-  
+
+  // Origens permitidas: defina CORS_ORIGINS no painel da Vercel
+  // (ex.: https://financepro-six-chi.vercel.app,https://financepro.com.br).
+  // Sem a variável, aceita qualquer origem — sem credentials, para não
+  // quebrar a regra do browser (origin '*' + credentials é bloqueado).
+  const allowedOrigins = process.env.CORS_ORIGINS?.split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: '*',
+    origin: allowedOrigins?.length ? allowedOrigins : true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',
-    credentials: true,
+    credentials: !!allowedOrigins?.length,
   });
 
+  // Mesma regra do main.ts: campos extras do app móvel não derrubam a request.
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
       transform: true,
-      forbidNonWhitelisted: true,
+      forbidNonWhitelisted: false,
       transformOptions: { enableImplicitConversion: true },
     }),
   );

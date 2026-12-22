@@ -13,6 +13,7 @@ async function bootstrap() {
     'http://localhost:5173', // Vite dev
     'http://192.168.1.64:3000', // Local
     'https://*.financepro.com.br', // Domínio do app
+    'https://*.vercel.app', // Front na Vercel
   ];
 
   if (isProduction) {

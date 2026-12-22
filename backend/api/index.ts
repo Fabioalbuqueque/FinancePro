@@ -1,10 +1,15 @@
 import { NestFactory } from '@nestjs/core';
 import { ExpressAdapter } from '@nestjs/platform-express';
 import { AppModule } from '../src/app.module';
-import express, { Express, Request, Response } from 'express';
+import * as expressModule from 'express';
+import { Request, Response } from 'express';
 import { ValidationPipe } from '@nestjs/common';
 
-const server: Express = express();
+// `expressModule.default ?? expressModule` funciona no CommonJS (local/nest build)
+// e no ESM (bundle da Vercel, onde `default` é a função do express).
+const express: expressModule.Express =
+  ((expressModule as any).default ?? (expressModule as any))();
+const server = (express as any);
 let isAppInitialized = false;
 
 async function bootstrap() {

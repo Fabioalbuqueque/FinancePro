@@ -1,0 +1,15 @@
+node_modules
+backend/node_modules
+backend/dist
+backend/.env
+backend/.env.local
+backend/scripts
+backend/test_explore.mjs
+backend/test-transactions.sh
+screenshots
+checklists
+docs
+*.log
+.vercel
+backend/.vercel
+financepro/.vercel

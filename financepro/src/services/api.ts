@@ -4,9 +4,17 @@ import { getFreshIdToken } from './firebase';
 
 // Em desenvolvimento, o app pode apontar para o backend local.
 // Em builds EAS ou produção, use EXPO_PUBLIC_API_BASE_URL.
-const localFallbackApiUrl = 'http://192.168.1.64:3000';
+//
+// O fallback de produção usa HTTPS para evitar mixed content quando o
+// front roda na Vercel/HTTPS. Substitua pelo domínio real do backend
+// (ex.: https://api.financepro.com) via EXPO_PUBLIC_API_BASE_URL.
+const prodFallbackApiUrl = 'https://financepro-backend.vercel.app';
+const localDevApiUrl = 'http://192.168.1.64:3000';
 export const API_BASE_URL: string =
-  process.env.EXPO_PUBLIC_API_BASE_URL || localFallbackApiUrl;
+  process.env.EXPO_PUBLIC_API_BASE_URL ||
+  (typeof window !== 'undefined' && window.location?.protocol === 'https:'
+    ? prodFallbackApiUrl
+    : localDevApiUrl);
 
 class ApiService {
   private token: string | null = null;
@@ -193,6 +201,22 @@ class ApiService {
 
   async removeFamilyMember(memberId: string) {
     return await this.request('DELETE', `/families/members/${memberId}`);
+  }
+
+  async getPendingInvitations() {
+    return await this.request('GET', '/families/invitations/pending');
+  }
+
+  async acceptInvitation(invitationId: string) {
+    return await this.request('POST', '/families/invitations/accept', {
+      invitationId,
+    });
+  }
+
+  async rejectInvitation(invitationId: string) {
+    return await this.request('POST', '/families/invitations/reject', {
+      invitationId,
+    });
   }
 
   // Relatórios

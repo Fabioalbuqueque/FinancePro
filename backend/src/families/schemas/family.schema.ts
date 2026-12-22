@@ -8,11 +8,15 @@ export class Family {
   @Prop({ required: true, trim: true })
   name: string;
 
-  @Prop({ type: Types.ObjectId, ref: 'User', required: true, index: true })
+  @Prop({ type: Types.ObjectId, ref: 'User', required: true })
   ownerId: Types.ObjectId;
 
-  @Prop({ default: 'active', enum: ['active', 'disabled'], index: true })
+  @Prop({ default: 'active', enum: ['active', 'disabled'] })
   status: string;
 }
 
 export const FamilySchema = SchemaFactory.createForClass(Family);
+
+// Índices
+FamilySchema.index({ ownerId: 1 });
+FamilySchema.index({ status: 1 });

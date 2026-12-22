@@ -1,5 +1,5 @@
 {
-  "buildCommand": "cd financepro && npx expo export --platform web",
+  "buildCommand": "cd financepro && npm install && npx expo export --platform web",
   "outputDirectory": "financepro/dist",
   "cleanUrls": true,
   "rewrites": [

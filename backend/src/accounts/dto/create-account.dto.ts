@@ -30,11 +30,4 @@ export class CreateAccountDto {
   @IsOptional()
   @IsEnum(['user', 'family'])
   ownerType?: 'user' | 'family';
-
-  @ApiPropertyOptional({
-    description: 'ID da família (obrigatório se ownerType for family)',
-  })
-  @IsOptional()
-  @IsString()
-  familyId?: string;
 }

@@ -5,13 +5,13 @@ export type UserDocument = User & Document;
 
 @Schema({ _id: false })
 export class UserPreferences {
-  @Prop({ default: 'system', enum: ['light', 'dark', 'system'] })
+  @Prop({ type: String, default: 'system', enum: ['light', 'dark', 'system'] })
   theme: string;
 
-  @Prop({ default: 'BRL' })
+  @Prop({ type: String, default: 'BRL' })
   currency: string;
 
-  @Prop({ default: 'pt-BR' })
+  @Prop({ type: String, default: 'pt-BR' })
   language: string;
 }
 
@@ -19,19 +19,19 @@ export const UserPreferencesSchema = SchemaFactory.createForClass(UserPreference
 
 @Schema({ timestamps: true, collection: 'users' })
 export class User {
-  @Prop({ required: true, unique: true, index: true })
+  @Prop({ type: String, required: true, unique: true, index: true })
   firebaseUid: string;
 
-  @Prop({ required: true })
+  @Prop({ type: String, required: true })
   name: string;
 
-  @Prop({ required: true, unique: true, index: true, lowercase: true, trim: true })
+  @Prop({ type: String, required: true, unique: true, index: true, lowercase: true, trim: true })
   email: string;
 
   @Prop({ type: UserPreferencesSchema, default: () => ({}) })
   preferences: UserPreferences;
 
-  @Prop({ default: 'active', enum: ['active', 'disabled'], index: true })
+  @Prop({ type: String, default: 'active', enum: ['active', 'disabled'], index: true })
   status: string;
 }
 

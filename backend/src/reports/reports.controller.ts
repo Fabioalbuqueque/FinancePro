@@ -4,6 +4,7 @@ import { ReportsService } from './reports.service';
 import { UsersService } from '../users/users.service';
 import { FirebaseAuthGuard, AuthenticatedUser } from '../common/guards/firebase-auth.guard';
 import { CurrentUser } from '../common/decorators/current-user.decorator';
+import { MonthlyReportQueryDto } from './dto/monthly-report.dto';
 
 @ApiTags('reports')
 @ApiBearerAuth('firebase-auth')
@@ -22,15 +23,18 @@ export class ReportsController {
   @ApiQuery({ name: 'scope', required: false, enum: ['user', 'family', 'all'] })
   async getMonthlyReport(
     @CurrentUser() authUser: AuthenticatedUser,
-    @Query('month') month?: string,
-    @Query('year') year?: string,
-    @Query('scope') scope?: 'user' | 'family' | 'all',
+    @Query() query: MonthlyReportQueryDto,
   ) {
     const user = await this.usersService.getOrCreateUser(authUser);
     const now = new Date();
-    const targetMonth = month ? parseInt(month, 10) : now.getMonth() + 1;
-    const targetYear = year ? parseInt(year, 10) : now.getFullYear();
+    const targetMonth = query.month || now.getMonth() + 1;
+    const targetYear = query.year || now.getFullYear();
 
-    return this.reportsService.getMonthlyReport(user._id, targetMonth, targetYear, scope);
+    return this.reportsService.getMonthlyReport(
+      user._id,
+      targetMonth,
+      targetYear,
+      query.scope || 'all'
+    );
   }
 }
